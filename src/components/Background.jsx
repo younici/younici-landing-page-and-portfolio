@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { isLowPowerDevice } from '../hooks/useLiquidGlass.js'
 import bgUrl from '../../images/first_bg.webp'
 import bgSmUrl from '../../images/first_bg-sm.webp'
 
 /**
  * Fixed photo + gradient scrim + accent glows that follow the active view,
- * a soft light that trails the cursor and a film-grain layer. Scroll parallax
- * and cursor coordinates are written directly onto their leaf elements so
- * moving the mouse or scrolling never invalidates styles on the whole DOM.
+ * and on full-power hover devices a soft light that trails the cursor.
+ * Cursor coordinates are written directly onto the leaf element so moving
+ * the mouse never invalidates styles on the whole DOM.
  */
 export default function Background() {
+  const lite = isLowPowerDevice()
   const [loaded, setLoaded] = useState(false)
   const [pointing, setPointing] = useState(false)
   const pointingRef = useRef(false)
@@ -23,23 +25,19 @@ export default function Background() {
   }, [])
 
   useEffect(() => {
+    if (lite) return
+    const canHover =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(hover: hover) and (pointer: fine)').matches
+    if (!canHover) return
+
     let frame = 0
-    let scrollY = window.scrollY
-    let scrollDirty = false
     let x = null
     let y = null
     let pointerDirty = false
 
-    const canHover =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(hover: hover) and (pointer: fine)').matches
-
     const apply = () => {
       frame = 0
-      if (scrollDirty && photoRef.current) {
-        scrollDirty = false
-        photoRef.current.style.setProperty('--sy', String(scrollY))
-      }
       if (pointerDirty && cursorRef.current && x !== null) {
         pointerDirty = false
         cursorRef.current.style.setProperty('--px', `${x}px`)
@@ -50,11 +48,6 @@ export default function Background() {
       if (!frame) frame = requestAnimationFrame(apply)
     }
 
-    const onScroll = () => {
-      scrollY = window.scrollY
-      scrollDirty = true
-      schedule()
-    }
     const onMove = (event) => {
       if (event.pointerType === 'touch') return
       x = event.clientX
@@ -71,21 +64,15 @@ export default function Background() {
       setPointing(false)
     }
 
-    window.addEventListener('scroll', onScroll, { passive: true })
-    if (canHover) {
-      window.addEventListener('pointermove', onMove, { passive: true })
-      document.addEventListener('pointerleave', onLeave)
-    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    document.addEventListener('pointerleave', onLeave)
 
     return () => {
       cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', onScroll)
-      if (canHover) {
-        window.removeEventListener('pointermove', onMove)
-        document.removeEventListener('pointerleave', onLeave)
-      }
+      window.removeEventListener('pointermove', onMove)
+      document.removeEventListener('pointerleave', onLeave)
     }
-  }, [])
+  }, [lite])
 
   return (
     <div
@@ -110,8 +97,7 @@ export default function Background() {
       <div className="bg__glow bg__glow--cool" />
       <div className="bg__glow bg__glow--warm" />
       <div className="bg__scrim" />
-      <div ref={cursorRef} className="bg__cursor" />
-      <div className="bg__grain" />
+      {!lite ? <div ref={cursorRef} className="bg__cursor" /> : null}
     </div>
   )
 }

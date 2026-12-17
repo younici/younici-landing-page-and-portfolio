@@ -1,8 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { config, glass } from '@millkivey/liquid-glass'
 
-const GLASS_SOURCE_SELECTOR = '#bg-photo'
-
 let cached2dCanvasSupport = null
 
 function has2dCanvasContext() {
@@ -18,6 +16,40 @@ function has2dCanvasContext() {
     cached2dCanvasSupport = false
   }
   return cached2dCanvasSupport
+}
+
+/**
+ * Detects low-power devices, reduced-motion preferences, data-saver mode,
+ * and narrow coarse-pointer viewports so heavy glass/cursor effects can degrade
+ * cleanly to lightweight native CSS.
+ */
+export function isLowPowerDevice() {
+  if (typeof window === 'undefined') return true
+  try {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+      return true
+    }
+    if (typeof navigator !== 'undefined') {
+      if (navigator.connection?.saveData === true) {
+        return true
+      }
+      if (typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 4) {
+        return true
+      }
+      if (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 4) {
+        return true
+      }
+    }
+    if (
+      window.matchMedia?.('(hover: none) and (pointer: coarse)')?.matches &&
+      window.innerWidth <= 900
+    ) {
+      return true
+    }
+  } catch {
+    return false
+  }
+  return false
 }
 
 /**
@@ -38,6 +70,13 @@ export function canUseLiquidGlass() {
   return has2dCanvasContext()
 }
 
+function supportsEngineForType(type) {
+  if (type === 'tabs') {
+    return config.engine === 'live' || config.engine === 'copy'
+  }
+  return config.engine === 'live'
+}
+
 /**
  * Attaches `@millkivey/liquid-glass` to `ref.current` when supported and enabled,
  * and schedules a `requestAnimationFrame` refresh when `refreshDeps` change.
@@ -46,7 +85,12 @@ export function useLiquidGlass(
   ref,
   { type = 'panel', options, enabled = true, refreshDeps = [] } = {},
 ) {
-  const active = Boolean(enabled && canUseLiquidGlass())
+  const active = Boolean(
+    enabled &&
+      !isLowPowerDevice() &&
+      canUseLiquidGlass() &&
+      supportsEngineForType(type),
+  )
   const optionsRef = useRef(options)
   const prevOptionsRef = useRef(options)
   const didMountRef = useRef(false)
@@ -56,9 +100,9 @@ export function useLiquidGlass(
     if (!active || !el) return
 
     try {
-      if (config.source !== GLASS_SOURCE_SELECTOR) {
-        config.source = GLASS_SOURCE_SELECTOR
-      }
+      // Keep source null so copy-engine browsers (Safari/Firefox) never spawn
+      // a Mirror clone of #bg-photo on top of .bg__scrim.
+      config.source = null
       glass(el, { type, ...optionsRef.current })
     } catch {
       // Gracefully degrade if an exotic browser lacks a required API.

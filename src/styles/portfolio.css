@@ -122,6 +122,8 @@
   min-height: 11.5rem;
   padding: clamp(1rem, 2vw, 1.2rem);
   text-align: left;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 12rem;
   transition:
     transform var(--dur) var(--ease-spring),
     box-shadow var(--dur) var(--ease-glide);
@@ -158,12 +160,9 @@
 .project:has(.project__hit:hover) {
   transform: translate3d(0, -4px, 0);
   box-shadow:
-    0 34px 80px -26px rgba(2, 6, 16, 0.9),
-    0 10px 26px -14px rgba(2, 6, 16, 0.65),
-    0 0 46px -26px color-mix(in oklab, var(--accent) 90%, transparent),
-    inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.7),
-    inset 0 -1px 0.5px -0.5px rgba(255, 255, 255, 0.26),
-    inset 0 0 30px -12px rgba(255, 255, 255, 0.34);
+    0 20px 44px -18px rgba(2, 6, 16, 0.8),
+    0 0 28px -16px color-mix(in oklab, var(--accent) 75%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .project:has(.project__hit:active) {
@@ -339,6 +338,8 @@
   min-height: 10.5rem;
   padding: clamp(1.1rem, 2.2vw, 1.4rem);
   text-align: left;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 12rem;
   transition:
     transform var(--dur) var(--ease-spring),
     box-shadow var(--dur) var(--ease-glide);
@@ -431,12 +432,9 @@
 .site:has(.site__visit:hover) {
   transform: translate3d(0, -4px, 0);
   box-shadow:
-    0 34px 80px -26px rgba(2, 6, 16, 0.9),
-    0 10px 26px -14px rgba(2, 6, 16, 0.65),
-    0 0 46px -26px color-mix(in oklab, var(--accent) 90%, transparent),
-    inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.7),
-    inset 0 -1px 0.5px -0.5px rgba(255, 255, 255, 0.26),
-    inset 0 0 30px -12px rgba(255, 255, 255, 0.34);
+    0 20px 44px -18px rgba(2, 6, 16, 0.8),
+    0 0 28px -16px color-mix(in oklab, var(--accent) 75%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .site:has(.site__visit:hover) .site__pill,

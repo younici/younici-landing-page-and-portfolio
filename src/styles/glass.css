@@ -66,15 +66,12 @@
       rgba(255, 255, 255, 0.07)
     ),
     rgba(12, 18, 32, 0.32);
-  -webkit-backdrop-filter: blur(28px) saturate(185%) brightness(1.08);
-  backdrop-filter: blur(28px) saturate(185%) brightness(1.08);
+  -webkit-backdrop-filter: blur(18px) saturate(155%) brightness(1.05);
+  backdrop-filter: blur(18px) saturate(155%) brightness(1.05);
   box-shadow:
-    0 26px 70px -24px rgba(2, 6, 16, 0.82),
-    0 8px 22px -14px rgba(2, 6, 16, 0.6),
-    inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.6),
-    inset 0 -1px 0.5px -0.5px rgba(255, 255, 255, 0.24),
-    inset 0 0 26px -12px rgba(255, 255, 255, 0.3),
-    inset 0 -30px 40px -40px rgba(0, 0, 0, 0.7);
+    0 18px 42px -18px rgba(2, 6, 16, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.14);
 }
 
 /* When @millkivey/liquid-glass owns a surface (.lg-host), let .lg-pane + .lg-light
@@ -103,10 +100,44 @@
     ),
     rgba(255, 255, 255, 0.035);
   box-shadow:
-    0 10px 26px -18px rgba(2, 6, 16, 0.85),
-    inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.5),
-    inset 0 -1px 0.5px -0.5px rgba(255, 255, 255, 0.18),
-    inset 0 0 18px -10px rgba(255, 255, 255, 0.24);
+    0 8px 18px -12px rgba(2, 6, 16, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+html.is-lite .glass:not(.lg-host) {
+  background:
+    linear-gradient(
+      177deg,
+      rgba(255, 255, 255, 0.11),
+      rgba(255, 255, 255, 0.035) 34%,
+      rgba(255, 255, 255, 0.02) 62%,
+      rgba(255, 255, 255, 0.06)
+    ),
+    rgba(10, 16, 28, 0.56);
+  -webkit-backdrop-filter: blur(10px) saturate(135%);
+  backdrop-filter: blur(10px) saturate(135%);
+  box-shadow:
+    0 12px 26px -14px rgba(2, 6, 16, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+@media (max-width: 768px), (hover: none) {
+  .glass:not(.lg-host) {
+    background:
+      linear-gradient(
+        177deg,
+        rgba(255, 255, 255, 0.11),
+        rgba(255, 255, 255, 0.035) 34%,
+        rgba(255, 255, 255, 0.02) 62%,
+        rgba(255, 255, 255, 0.06)
+      ),
+      rgba(10, 16, 28, 0.56);
+    -webkit-backdrop-filter: blur(10px) saturate(135%);
+    backdrop-filter: blur(10px) saturate(135%);
+    box-shadow:
+      0 12px 26px -14px rgba(2, 6, 16, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
 }
 
 /* a brighter, thicker material — slider thumbs, primary buttons */
@@ -171,6 +202,10 @@
   );
   opacity: 0;
   transition: opacity var(--dur) var(--ease-glide);
+}
+
+html.is-lite .interactive::after {
+  display: none;
 }
 
 @media (hover: hover) {

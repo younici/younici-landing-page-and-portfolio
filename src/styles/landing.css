@@ -59,6 +59,18 @@
   animation-play-state: paused;
 }
 
+html.is-lite .landing__orb,
+html.is-lite .landing__role-dot {
+  animation: none;
+}
+
+@media (max-width: 768px), (hover: none) {
+  .landing__orb,
+  .landing__role-dot {
+    animation: none;
+  }
+}
+
 /* --- identity ---------------------------------------------------------- */
 
 .landing__top {
@@ -99,6 +111,10 @@
     inset 0 0 0 1px color-mix(in oklab, var(--accent) 40%, transparent),
     0 0 44px -14px color-mix(in oklab, var(--accent) 85%, transparent);
   transition: box-shadow var(--dur-slow) var(--ease-glide);
+}
+
+html.is-lite .landing__avatar-ring {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent);
 }
 
 .landing__intro {

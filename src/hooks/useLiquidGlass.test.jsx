@@ -7,7 +7,7 @@ const mockSet = vi.fn()
 const mockGlassGet = vi.fn()
 const mockGlassRemove = vi.fn()
 const mockGlass = vi.fn()
-const mockConfig = { source: null }
+const mockConfig = { engine: 'live', source: null }
 
 vi.mock('@millkivey/liquid-glass', () => {
   mockGlass.get = mockGlassGet
@@ -33,10 +33,17 @@ describe('useLiquidGlass', () => {
   const originalGetContext = HTMLCanvasElement.prototype.getContext
   const originalRAF = globalThis.requestAnimationFrame
   const originalCancelRAF = globalThis.cancelAnimationFrame
+  const originalHardwareConcurrency = Object.getOwnPropertyDescriptor(
+    navigator,
+    'hardwareConcurrency',
+  )
+  const originalDeviceMemory = Object.getOwnPropertyDescriptor(navigator, 'deviceMemory')
+  const originalConnection = Object.getOwnPropertyDescriptor(navigator, 'connection')
 
   beforeEach(async () => {
     vi.resetModules()
     vi.clearAllMocks()
+    mockConfig.engine = 'live'
     mockConfig.source = null
     mockGlassGet.mockReturnValue({ refresh: mockRefresh, set: mockSet })
     TestSurface.hookModule = await import('./useLiquidGlass.js')
@@ -49,6 +56,22 @@ describe('useLiquidGlass', () => {
     HTMLCanvasElement.prototype.getContext = originalGetContext
     globalThis.requestAnimationFrame = originalRAF
     globalThis.cancelAnimationFrame = originalCancelRAF
+
+    if (originalHardwareConcurrency) {
+      Object.defineProperty(navigator, 'hardwareConcurrency', originalHardwareConcurrency)
+    } else {
+      delete navigator.hardwareConcurrency
+    }
+    if (originalDeviceMemory) {
+      Object.defineProperty(navigator, 'deviceMemory', originalDeviceMemory)
+    } else {
+      delete navigator.deviceMemory
+    }
+    if (originalConnection) {
+      Object.defineProperty(navigator, 'connection', originalConnection)
+    } else {
+      delete navigator.connection
+    }
   })
 
   it('canUseLiquidGlass() safely returns false in JSDOM without crashing', async () => {
@@ -95,6 +118,19 @@ describe('useLiquidGlass', () => {
       globalThis.CSS = globalThis.CSS || {}
       HTMLCanvasElement.prototype.getContext = vi.fn(() => ({}))
 
+      Object.defineProperty(navigator, 'hardwareConcurrency', {
+        configurable: true,
+        value: 8,
+      })
+      Object.defineProperty(navigator, 'deviceMemory', {
+        configurable: true,
+        value: 8,
+      })
+      Object.defineProperty(navigator, 'connection', {
+        configurable: true,
+        value: { saveData: false },
+      })
+
       let nextFrameId = 1
       globalThis.requestAnimationFrame = vi.fn((cb) => {
         cb(0)
@@ -105,7 +141,8 @@ describe('useLiquidGlass', () => {
       TestSurface.hookModule = await import('./useLiquidGlass.js')
     })
 
-    it('sets config.source, calls glass(), refreshes on refreshDeps changes, and cleans up on unmount', () => {
+    it('sets config.source to null, calls glass(), refreshes on refreshDeps changes, and cleans up on unmount', () => {
+      mockConfig.source = '#bg-photo'
       let activeState = false
       const { getByTestId, rerender, unmount } = render(
         <TestSurface
@@ -121,7 +158,7 @@ describe('useLiquidGlass', () => {
       const target = getByTestId('glass-target')
 
       expect(activeState).toBe(true)
-      expect(mockConfig.source).toBe('#bg-photo')
+      expect(mockConfig.source).toBeNull()
       expect(mockGlass).toHaveBeenCalledTimes(1)
       expect(mockGlass).toHaveBeenCalledWith(target, {
         type: 'panel',
@@ -153,6 +190,96 @@ describe('useLiquidGlass', () => {
       unmount()
       expect(mockGlassRemove).toHaveBeenCalledTimes(1)
       expect(mockGlassRemove).toHaveBeenCalledWith(target)
+    })
+
+    it('skips type: panel when config.engine is copy (Safari native CSS fallback)', () => {
+      mockConfig.engine = 'copy'
+      let activeState = true
+
+      render(
+        <TestSurface
+          type="panel"
+          onActive={(active) => {
+            activeState = active
+          }}
+        />,
+      )
+
+      expect(activeState).toBe(false)
+      expect(mockGlass).not.toHaveBeenCalled()
+    })
+
+    it('attaches type: tabs on both live and copy engines when not low-power', () => {
+      mockConfig.engine = 'live'
+      let liveActive = false
+      const { unmount } = render(
+        <TestSurface
+          type="tabs"
+          onActive={(active) => {
+            liveActive = active
+          }}
+        />,
+      )
+      expect(liveActive).toBe(true)
+      expect(mockGlass).toHaveBeenCalledTimes(1)
+      unmount()
+
+      mockGlass.mockClear()
+      mockConfig.engine = 'copy'
+      mockConfig.source = '#bg-photo'
+      let copyActive = false
+      render(
+        <TestSurface
+          type="tabs"
+          onActive={(active) => {
+            copyActive = active
+          }}
+        />,
+      )
+      expect(copyActive).toBe(true)
+      expect(mockConfig.source).toBeNull()
+      expect(mockGlass).toHaveBeenCalledTimes(1)
+    })
+
+    it('skips attachment when isLowPowerDevice() is true (reduced motion or low core count)', () => {
+      const { isLowPowerDevice } = TestSurface.hookModule
+
+      window.matchMedia = vi.fn((query) => ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+      }))
+      expect(isLowPowerDevice()).toBe(true)
+
+      let reducedActive = true
+      const first = render(
+        <TestSurface
+          type="tabs"
+          onActive={(active) => {
+            reducedActive = active
+          }}
+        />,
+      )
+      expect(reducedActive).toBe(false)
+      expect(mockGlass).not.toHaveBeenCalled()
+      first.unmount()
+
+      window.matchMedia = vi.fn(() => ({ matches: false }))
+      Object.defineProperty(navigator, 'hardwareConcurrency', {
+        configurable: true,
+        value: 4,
+      })
+      expect(isLowPowerDevice()).toBe(true)
+
+      let lowCoreActive = true
+      render(
+        <TestSurface
+          type="panel"
+          onActive={(active) => {
+            lowCoreActive = active
+          }}
+        />,
+      )
+      expect(lowCoreActive).toBe(false)
+      expect(mockGlass).not.toHaveBeenCalled()
     })
 
     it('respects enabled = false and removes glass when disabled', () => {

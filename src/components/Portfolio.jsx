@@ -15,11 +15,8 @@ const NO_SITES = { status: 'loading', sites: [], reload: () => {} }
 const PANEL_OPTIONS = { type: 'panel' }
 
 function SkeletonCard({ index }) {
-  const cardRef = useRef(null)
-  useLiquidGlass(cardRef, PANEL_OPTIONS)
-
   return (
-    <div ref={cardRef} className="project project--skeleton vfade surface glass r-lg" style={{ '--i': index }}>
+    <div className="project project--skeleton vfade surface glass r-lg" style={{ '--i': index }}>
       <div className="skeleton" style={{ width: '58%', height: '1.25rem' }} />
       <div className="skeleton" style={{ width: '100%', height: '0.8rem' }} />
       <div className="skeleton" style={{ width: '82%', height: '0.8rem' }} />
@@ -32,11 +29,8 @@ function SkeletonCard({ index }) {
 }
 
 function SiteSkeleton({ index }) {
-  const cardRef = useRef(null)
-  useLiquidGlass(cardRef, PANEL_OPTIONS)
-
   return (
-    <div ref={cardRef} className="site site--skeleton vfade surface glass r-lg" style={{ '--i': index }}>
+    <div className="site site--skeleton vfade surface glass r-lg" style={{ '--i': index }}>
       <div className="site__skeleton-title">
         <div className="skeleton" style={{ width: '72%', height: '1.35rem' }} />
         <div className="skeleton" style={{ width: '44%', height: '1.35rem' }} />
