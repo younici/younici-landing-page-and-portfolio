@@ -1,5 +1,8 @@
+import { useRef } from 'react'
+
 import { profile } from '../config/profile.js'
 import { useI18n } from '../i18n/index.jsx'
+import { useLiquidGlass } from '../hooks/useLiquidGlass.js'
 import { setSheen, useFlag } from '../hooks/useUi.js'
 import { ArrowDownIcon, CheckIcon, CopyIcon, Icon, MailIcon } from './Icons.jsx'
 import '../styles/landing.css'
@@ -26,13 +29,17 @@ function sizedAvatarUrl(url) {
 }
 
 export default function Landing({ github, onViewChange }) {
-  const { t, formatMonthYear, formatNumber } = useI18n()
+  const { t, lang, formatMonthYear, formatNumber } = useI18n()
   const [copied, flagCopied] = useFlag()
+  const sectionRef = useRef(null)
+
+  useLiquidGlass(sectionRef, { type: 'panel', refreshDeps: [lang] })
 
   const user = github.user
   const avatarSrc = sizedAvatarUrl(user?.avatarUrl)
   const repoCount = github.repos.length || user?.publicRepos || 0
-  const joined = user?.createdAt ? new Date(user.createdAt) : null
+  const parsedJoin = user?.createdAt ? new Date(user.createdAt) : null
+  const joined = parsedJoin && !Number.isNaN(parsedJoin.getTime()) ? parsedJoin : null
 
   const copyEmail = async () => {
     try {
@@ -51,11 +58,14 @@ export default function Landing({ github, onViewChange }) {
 
   return (
     <section
+      ref={sectionRef}
       className="landing vfade surface glass r-xl interactive"
       onPointerMove={setSheen}
       aria-labelledby="landing-name"
     >
-      <span className="landing__orb" aria-hidden="true" />
+      <div className="landing__orb-wrap" aria-hidden="true">
+        <span className="landing__orb" />
+      </div>
 
       <div className="landing__top">
         <div className="landing__avatar surface gloss r-pill">
@@ -75,7 +85,11 @@ export default function Landing({ github, onViewChange }) {
           <p className="landing__role">
             <span className="landing__role-dot" aria-hidden="true" />
             {t.landing.role}
-            {user?.login ? <span className="landing__handle">@{user.login}</span> : null}
+            {user?.login ? (
+              <span className="landing__handle" translate="no">
+                @{user.login}
+              </span>
+            ) : null}
           </p>
         </div>
       </div>
@@ -126,7 +140,9 @@ export default function Landing({ github, onViewChange }) {
           </span>
           <span className="landing__email-text">
             <span className="landing__email-label">{t.landing.emailLabel}</span>
-            <span className="landing__email-value">{profile.email}</span>
+            <span className="landing__email-value" translate="no">
+              {profile.email}
+            </span>
           </span>
         </a>
 
@@ -134,12 +150,17 @@ export default function Landing({ github, onViewChange }) {
           type="button"
           className="icon-btn surface gloss interactive landing__copy"
           onClick={copyEmail}
-          aria-label={copied ? t.landing.copied : t.landing.copy}
+          aria-label={t.landing.copy}
           title={copied ? t.landing.copied : t.landing.copy}
           data-copied={copied}
         >
-          <span className="landing__copy-icon">{copied ? <CheckIcon /> : <CopyIcon />}</span>
+          <span key={copied ? 'check' : 'copy'} className="landing__copy-icon">
+            {copied ? <CheckIcon /> : <CopyIcon />}
+          </span>
         </button>
+        <span className="sr-only" role="status" aria-live="polite">
+          {copied ? t.landing.copied : ''}
+        </span>
 
         <button
           type="button"
@@ -169,8 +190,12 @@ export default function Landing({ github, onViewChange }) {
                 <Icon name={link.id} />
               </span>
               <span className="social__text">
-                <span className="social__name">{PLATFORM_NAMES[link.id] ?? link.id}</span>
-                <span className="social__handle">{link.handle}</span>
+                <span className="social__name" translate="no">
+                  {PLATFORM_NAMES[link.id] ?? link.id}
+                </span>
+                <span className="social__handle" translate="no">
+                  {link.handle}
+                </span>
               </span>
             </a>
           ))}

@@ -93,6 +93,7 @@ export default function Background() {
       aria-hidden="true"
     >
       <img
+        id="bg-photo"
         ref={photoRef}
         className="bg__photo"
         src={bgUrl}

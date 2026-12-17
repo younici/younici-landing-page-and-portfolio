@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 const CACHE_KEY = 'younici.work.sites'
 const CACHE_TTL = 2 * 60 * 1000 // 2 min — instant tab switches, quick new-site pickup
@@ -46,8 +46,11 @@ export function useWorkSites() {
       : { status: 'loading', sites: [] }
   })
   const [nonce, setNonce] = useState(0)
+  const initialReadyRef = useRef(state.status === 'ready')
 
   useEffect(() => {
+    if (nonce === 0 && initialReadyRef.current) return
+
     const cached = nonce === 0 ? readCache() : null
     if (cached) {
       setState({ status: 'ready', sites: cached })
@@ -57,7 +60,7 @@ export function useWorkSites() {
     const controller = new AbortController()
     let alive = true
 
-    setState((prev) => ({ ...prev, status: 'loading' }))
+    setState((prev) => (prev.status === 'loading' ? prev : { ...prev, status: 'loading' }))
     ;(async () => {
       try {
         const res = await fetch('/api/work', {
@@ -96,5 +99,5 @@ export function useWorkSites() {
     setNonce((n) => n + 1)
   }, [])
 
-  return { ...state, reload }
+  return useMemo(() => ({ ...state, reload }), [state, reload])
 }

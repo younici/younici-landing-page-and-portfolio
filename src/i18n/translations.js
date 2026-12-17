@@ -9,6 +9,7 @@ export const LANG_META = {
 export const translations = {
   en: {
     docTitle: 'Kostiantyn Reksha (younici) — Developer & Portfolio',
+    skipToContent: 'Skip to content',
     nav: { landing: 'Home', portfolio: 'Portfolio', aria: 'Switch section' },
     landing: {
       eyebrow: "Hi, I'm",
@@ -77,6 +78,7 @@ export const translations = {
 
   ru: {
     docTitle: 'Константин Рекша (younici) — разработчик и портфолио',
+    skipToContent: 'Перейти к содержимому',
     nav: { landing: 'Главная', portfolio: 'Портфолио', aria: 'Переключить раздел' },
     landing: {
       eyebrow: 'Привет, я',
@@ -145,6 +147,7 @@ export const translations = {
 
   ua: {
     docTitle: 'Костянтин Рекша (younici) — розробник і портфоліо',
+    skipToContent: 'Перейти до вмісту',
     nav: { landing: 'Головна', portfolio: 'Портфоліо', aria: 'Перемкнути розділ' },
     landing: {
       eyebrow: 'Привіт, я',

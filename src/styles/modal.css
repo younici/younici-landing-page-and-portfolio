@@ -6,7 +6,11 @@
   z-index: 100;
   display: grid;
   place-items: center;
-  padding: clamp(0.5rem, 3vw, 2rem);
+  padding:
+    calc(clamp(0.5rem, 3vw, 2rem) + env(safe-area-inset-top))
+    calc(clamp(0.5rem, 3vw, 2rem) + env(safe-area-inset-right))
+    calc(clamp(0.5rem, 3vw, 2rem) + env(safe-area-inset-bottom))
+    calc(clamp(0.5rem, 3vw, 2rem) + env(safe-area-inset-left));
 }
 
 /* sibling of the sheet, never its parent: a backdrop-filter ancestor would
@@ -17,6 +21,8 @@
   background: rgba(3, 6, 14, 0.5);
   -webkit-backdrop-filter: blur(16px) saturate(120%) brightness(0.7);
   backdrop-filter: blur(16px) saturate(120%) brightness(0.7);
+  overscroll-behavior: contain;
+  touch-action: none;
   animation: overlay-in 300ms var(--ease-glide) backwards;
 }
 
@@ -37,13 +43,15 @@
 }
 
 .modal__sheet {
+  --glass-tint: rgba(7, 12, 24, 0.68);
+  --glass-blur: 14;
   position: relative;
   z-index: 1;
   display: flex;
   flex-direction: column;
   width: min(54rem, 100%);
   max-height: min(86dvh, 52rem);
-  overflow: hidden;
+  overflow: visible;
   animation: sheet-in 520ms var(--ease-spring) backwards;
 }
 
@@ -100,6 +108,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -119,10 +129,7 @@
   letter-spacing: -0.03em;
   line-height: 1.1;
   overflow-wrap: anywhere;
-  background: linear-gradient(172deg, #fff 15%, rgba(224, 238, 255, 0.78));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--text);
 }
 
 .modal__desc {
@@ -138,6 +145,7 @@
   gap: 0.4rem 1rem;
   margin-top: 0.15rem;
   font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
   color: var(--text-3);
 }
 
@@ -202,6 +210,13 @@
   white-space: nowrap;
 }
 
+.modal__homepage-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* --- body -------------------------------------------------------------- */
 
 .modal__body {
@@ -209,8 +224,15 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: clamp(1.1rem, 2.6vw, 1.6rem) clamp(1.25rem, 3vw, 1.85rem) clamp(2rem, 4vw, 2.5rem);
+  border-radius: 0 0 var(--r-xl) var(--r-xl);
+  padding: clamp(1.1rem, 2.6vw, 1.6rem) clamp(1.25rem, 3vw, 1.85rem)
+    clamp(3.75rem, 5vw, 4.25rem);
   -webkit-overflow-scrolling: touch;
+}
+
+.modal__body:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--accent) 55%, white);
 }
 
 .modal__readme-label {
@@ -258,6 +280,11 @@
 @media (max-width: 760px) {
   .modal__head {
     grid-template-columns: minmax(0, 1fr);
+    padding-right: clamp(1.25rem, 3vw, 1.85rem);
+  }
+
+  .modal__head-main {
+    padding-right: clamp(2.5rem, 7vw, 3.25rem);
   }
 
   .modal__side {
@@ -270,11 +297,19 @@
   .modal__github {
     flex: 1 1 auto;
   }
+
+  .modal__homepage {
+    max-width: 100%;
+  }
 }
 
 @media (max-width: 520px) {
   .modal {
-    padding: 0.5rem;
+    padding:
+      calc(0.5rem + env(safe-area-inset-top))
+      calc(0.5rem + env(safe-area-inset-right))
+      calc(0.5rem + env(safe-area-inset-bottom))
+      calc(0.5rem + env(safe-area-inset-left));
   }
 
   .modal__sheet {

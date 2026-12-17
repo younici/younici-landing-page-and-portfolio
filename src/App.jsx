@@ -6,6 +6,7 @@ import Footer from './components/Footer.jsx'
 import Landing from './components/Landing.jsx'
 import Portfolio from './components/Portfolio.jsx'
 import { profile } from './config/profile.js'
+import { useI18n } from './i18n/index.jsx'
 import { useGitHub } from './hooks/useGitHub.js'
 import { useWorkSites } from './hooks/useWorkSites.js'
 import { useMeasuredHeight } from './hooks/useUi.js'
@@ -15,13 +16,19 @@ const normalizeSiteUrl = (url) => String(url || '').replace(/\/+$/, '').toLowerC
 const ProjectModal = lazy(() => import('./components/ProjectModal.jsx'))
 
 export default function App() {
+  const { t } = useI18n()
   const github = useGitHub()
   const rawWorkSites = useWorkSites()
   const workSites = useMemo(() => {
     const extras = profile.workSites ?? []
-    if (extras.length === 0 || rawWorkSites.status === 'loading') return rawWorkSites
+    const base = {
+      status: rawWorkSites.status,
+      sites: rawWorkSites.sites,
+      reload: rawWorkSites.reload,
+    }
+    if (extras.length === 0 || base.status === 'loading') return base
 
-    const baseSites = rawWorkSites.status === 'ready' ? rawWorkSites.sites : []
+    const baseSites = base.status === 'ready' ? base.sites : []
     const seenSlugs = new Set(baseSites.map((s) => s.slug))
     const seenUrls = new Set(baseSites.map((s) => normalizeSiteUrl(s.url)))
     const merged = [...baseSites]
@@ -32,13 +39,14 @@ export default function App() {
     }
 
     return {
-      ...rawWorkSites,
       status: 'ready',
       sites: merged,
+      reload: base.reload,
     }
-  }, [rawWorkSites])
+  }, [rawWorkSites.status, rawWorkSites.sites, rawWorkSites.reload])
   const [view, setView] = useState('landing')
   const [activeRepo, setActiveRepo] = useState(null)
+  const closeModal = useCallback(() => setActiveRepo(null), [])
   // the grid gets its staggered reveal once, and only on a tap (a drag already
   // moves the cards under the finger, so a second animation would fight it)
   const [stagger, setStagger] = useState(false)
@@ -95,7 +103,11 @@ export default function App() {
     <>
       <Background />
 
-      <div className="app">
+      <div className="app" inert={Boolean(activeRepo)}>
+        <a className="skip-link" href="#main-content">
+          {t.skipToContent}
+        </a>
+
         <Header
           view={view}
           onViewChange={changeView}
@@ -103,7 +115,7 @@ export default function App() {
           onDragStateChange={handleDragState}
         />
 
-        <main className="app__main">
+        <main id="main-content" tabIndex={-1} className="app__main">
           <div className="stack" style={height ? { height: `${height}px` } : undefined}>
             <div
               id="view-landing"
@@ -144,7 +156,7 @@ export default function App() {
 
       {activeRepo ? (
         <Suspense fallback={null}>
-          <ProjectModal repo={activeRepo} onClose={() => setActiveRepo(null)} />
+          <ProjectModal repo={activeRepo} onClose={closeModal} />
         </Suspense>
       ) : null}
     </>

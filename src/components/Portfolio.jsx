@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useI18n } from '../i18n/index.jsx'
+import { useLiquidGlass } from '../hooks/useLiquidGlass.js'
 import GlassSegmented from './GlassSegmented.jsx'
 import ProjectCard from './ProjectCard.jsx'
 import SiteCard from './SiteCard.jsx'
@@ -11,10 +12,14 @@ const DEFAULT_TAB = 'sites'
 // matches --dur-slow: the layer has finished fading out by then
 const LEAVE_RESET_MS = 760
 const NO_SITES = { status: 'loading', sites: [], reload: () => {} }
+const PANEL_OPTIONS = { type: 'panel' }
 
 function SkeletonCard({ index }) {
+  const cardRef = useRef(null)
+  useLiquidGlass(cardRef, PANEL_OPTIONS)
+
   return (
-    <div className="project project--skeleton vfade surface glass r-lg" style={{ '--i': index }}>
+    <div ref={cardRef} className="project project--skeleton vfade surface glass r-lg" style={{ '--i': index }}>
       <div className="skeleton" style={{ width: '58%', height: '1.25rem' }} />
       <div className="skeleton" style={{ width: '100%', height: '0.8rem' }} />
       <div className="skeleton" style={{ width: '82%', height: '0.8rem' }} />
@@ -27,8 +32,11 @@ function SkeletonCard({ index }) {
 }
 
 function SiteSkeleton({ index }) {
+  const cardRef = useRef(null)
+  useLiquidGlass(cardRef, PANEL_OPTIONS)
+
   return (
-    <div className="site site--skeleton vfade surface glass r-lg" style={{ '--i': index }}>
+    <div ref={cardRef} className="site site--skeleton vfade surface glass r-lg" style={{ '--i': index }}>
       <div className="site__skeleton-title">
         <div className="skeleton" style={{ width: '72%', height: '1.35rem' }} />
         <div className="skeleton" style={{ width: '44%', height: '1.35rem' }} />
@@ -39,8 +47,11 @@ function SiteSkeleton({ index }) {
 }
 
 function Notice({ icon, title, text, action }) {
+  const noticeRef = useRef(null)
+  useLiquidGlass(noticeRef, PANEL_OPTIONS)
+
   return (
-    <div className="notice vfade surface glass r-lg" role={action ? 'alert' : undefined}>
+    <div ref={noticeRef} className="notice vfade surface glass r-lg" role={action ? 'alert' : undefined}>
       <span className="notice__icon">{icon}</span>
       <div className="notice__body">
         <p className="notice__title">{title}</p>

@@ -1,6 +1,10 @@
 import { useCallback, useLayoutEffect, useRef } from 'react'
 
+import { useI18n } from '../i18n/index.jsx'
+import { useLiquidGlass } from '../hooks/useLiquidGlass.js'
 import '../styles/segmented.css'
+
+const GLOSS_TAB_OPTIONS = { bar: false }
 
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n))
 
@@ -29,6 +33,7 @@ export default function GlassSegmented({
   idPrefix = 'seg',
   className = '',
 }) {
+  const { lang } = useI18n()
   const trackRef = useRef(null)
   const dragRef = useRef(null)
   const suppressClickRef = useRef(0)
@@ -38,6 +43,12 @@ export default function GlassSegmented({
   const foundIndex = options.findIndex((option) => option.value === value)
   const index = foundIndex === -1 ? 0 : foundIndex
   const itemRole = role === 'tablist' ? 'tab' : 'radio'
+
+  const liquid = useLiquidGlass(trackRef, {
+    type: 'tabs',
+    options: material === 'gloss' ? GLOSS_TAB_OPTIONS : undefined,
+    refreshDeps: [lang, value, count],
+  })
 
   const setVars = useCallback((p, sx = 1, sy = 1) => {
     const track = trackRef.current
@@ -49,9 +60,9 @@ export default function GlassSegmented({
 
   // resting position always follows `value`
   useLayoutEffect(() => {
-    if (dragRef.current) return
+    if (liquid || dragRef.current) return
     setVars(index)
-  }, [index, setVars])
+  }, [index, liquid, setVars])
 
   const metrics = () => {
     const track = trackRef.current
@@ -198,19 +209,21 @@ export default function GlassSegmented({
       style={{ '--count': count }}
       role={role}
       aria-label={ariaLabel}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerCancel}
-      onKeyDown={handleKeyDown}
+      onPointerDown={liquid ? undefined : handlePointerDown}
+      onPointerMove={liquid ? undefined : handlePointerMove}
+      onPointerUp={liquid ? undefined : handlePointerUp}
+      onPointerCancel={liquid ? undefined : handlePointerCancel}
+      onKeyDown={!liquid || role !== 'tablist' ? handleKeyDown : undefined}
     >
-      <span className="seg__thumb surface gloss gloss--raised r-pill" aria-hidden="true">
-        <span className="seg__grip">
-          <i />
-          <i />
-          <i />
+      {!liquid ? (
+        <span className="seg__thumb surface gloss gloss--raised r-pill" aria-hidden="true">
+          <span className="seg__grip">
+            <i />
+            <i />
+            <i />
+          </span>
         </span>
-      </span>
+      ) : null}
 
       {options.map((option, i) => {
         const active = i === index
@@ -230,7 +243,9 @@ export default function GlassSegmented({
             data-active={active}
             onClick={() => handleClick(option.value)}
           >
-            <span className="seg__label">{option.label}</span>
+            <span className="seg__label" translate={option.noTranslate ? 'no' : undefined}>
+              {option.label}
+            </span>
           </button>
         )
       })}

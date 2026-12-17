@@ -39,6 +39,24 @@
 }
 
 .glass {
+  --glass-tone: dark;
+  --glass-tint: rgba(7, 12, 24, 0.54);
+  --glass-solid: #0b111d;
+  --glass-bezel: 22;
+  --glass-depth: 26;
+  --glass-gap: 10;
+  --glass-ior: 1.5;
+  --glass-profile: soft;
+  --glass-blur: 10;
+  --glass-saturate: 1.6;
+  --glass-contrast: 0.96;
+  --glass-bright: 1.04;
+  --glass-shine: 0.34;
+  --glass-glow: 0;
+  --glass-rim: 1;
+  --glass-back: 0.72;
+  --glass-side: 0.16;
+  --glass-shade: 0.45;
   background:
     linear-gradient(
       177deg,
@@ -57,6 +75,21 @@
     inset 0 -1px 0.5px -0.5px rgba(255, 255, 255, 0.24),
     inset 0 0 26px -12px rgba(255, 255, 255, 0.3),
     inset 0 -30px 40px -40px rgba(0, 0, 0, 0.7);
+}
+
+/* When @millkivey/liquid-glass owns a surface (.lg-host), let .lg-pane + .lg-light
+   handle refraction, tint, and rim light without CSS backdrop-filter or hairline conflicts. */
+.surface.lg-host::before {
+  display: none;
+}
+
+.glass.lg-host {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow:
+    0 24px 64px -24px rgba(2, 6, 16, 0.78),
+    0 8px 22px -14px rgba(2, 6, 16, 0.55);
 }
 
 .gloss {
@@ -213,7 +246,14 @@
   color: var(--text);
   cursor: pointer;
   white-space: nowrap;
+  transition:
+    filter var(--dur-fast) var(--ease-glide),
+    transform var(--dur-fast) var(--ease-spring);
   -webkit-tap-highlight-color: transparent;
+}
+
+.btn:active {
+  transform: scale(0.985);
 }
 
 .btn--accent {
@@ -287,7 +327,7 @@
 /* Applied to top-level surfaces inside a view (never nested inside another
    .vfade), so every glass panel keeps its own backdrop while fading. */
 
-.vfade {
+html.is-sliding .vfade {
   will-change: opacity, translate;
 }
 

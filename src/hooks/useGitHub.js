@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { profile } from '../config/profile.js'
 
@@ -9,12 +9,20 @@ const CACHE_TTL = 30 * 60 * 1000 // 30 min — keeps the 60 req/h anonymous limi
 
 /* ------------------------------------------------------------------ cache */
 
+const memoryCache = new Map()
+
 function readCache(key) {
+  const mem = memoryCache.get(key)
+  if (mem) {
+    if (Date.now() - mem.at <= CACHE_TTL) return mem.data
+    memoryCache.delete(key)
+  }
   try {
     const raw = sessionStorage.getItem(CACHE_PREFIX + key)
     if (!raw) return null
     const { at, data } = JSON.parse(raw)
     if (!at || Date.now() - at > CACHE_TTL) return null
+    memoryCache.set(key, { at, data })
     return data
   } catch {
     return null
@@ -22,8 +30,10 @@ function readCache(key) {
 }
 
 function writeCache(key, data) {
+  const entry = { at: Date.now(), data }
+  memoryCache.set(key, entry)
   try {
-    sessionStorage.setItem(CACHE_PREFIX + key, JSON.stringify({ at: Date.now(), data }))
+    sessionStorage.setItem(CACHE_PREFIX + key, JSON.stringify(entry))
   } catch {
     /* storage full or unavailable — caching is a bonus, not a requirement */
   }
@@ -127,8 +137,11 @@ export function useGitHub() {
       : { status: 'loading', user: null, repos: [], errorKind: null }
   })
   const [nonce, setNonce] = useState(0)
+  const initialReadyRef = useRef(state.status === 'ready')
 
   useEffect(() => {
+    if (nonce === 0 && initialReadyRef.current) return
+
     const cached = nonce === 0 ? readCache('bundle') : null
     if (cached) {
       setState({ status: 'ready', user: cached.user, repos: cached.repos, errorKind: null })
@@ -138,7 +151,11 @@ export function useGitHub() {
     const controller = new AbortController()
     let alive = true
 
-    setState((prev) => ({ ...prev, status: 'loading', errorKind: null }))
+    setState((prev) =>
+      prev.status === 'loading' && prev.errorKind === null
+        ? prev
+        : { ...prev, status: 'loading', errorKind: null },
+    )
     ;(async () => {
       try {
         const [user, repos] = await Promise.all([
@@ -173,6 +190,7 @@ export function useGitHub() {
   }, [nonce])
 
   const reload = useCallback(() => {
+    memoryCache.delete('bundle')
     try {
       sessionStorage.removeItem(CACHE_PREFIX + 'bundle')
     } catch {
@@ -181,14 +199,13 @@ export function useGitHub() {
     setNonce((n) => n + 1)
   }, [])
 
-  return { ...state, reload }
+  return useMemo(() => ({ ...state, reload }), [state, reload])
 }
 
 /** README markdown for one repo, fetched the first time it is opened. */
 export function useReadme(repo) {
   const name = repo?.name ?? null
   const [state, setState] = useState({ status: 'idle', text: '', errorKind: null })
-  const requested = useRef(null)
 
   useEffect(() => {
     if (!name) {
@@ -208,7 +225,6 @@ export function useReadme(repo) {
 
     const controller = new AbortController()
     let alive = true
-    requested.current = name
     setState({ status: 'loading', text: '', errorKind: null })
     ;(async () => {
       try {
@@ -243,17 +259,23 @@ export function useReadme(repo) {
   return state
 }
 
+const UNSAFE_PROTOCOL_RE = /^(javascript|vbscript|file):/i
+const DATA_URI_RE = /^data:/i
+const DATA_IMAGE_URI_RE = /^data:image\//i
+const ABSOLUTE_PROTOCOL_RE = /^[a-z][a-z0-9+.-]*:/i
+const LEADING_DOT_SLASH_RE = /^\.?\//
+
 /** Safe-ish URL resolver for README links and images. */
 export function makeUrlTransform(repoName) {
   return (url, key) => {
     if (!url) return ''
     const value = String(url).trim()
-    if (/^(javascript|vbscript|file):/i.test(value)) return ''
-    if (/^data:/i.test(value)) return key === 'src' && /^data:image\//i.test(value) ? value : ''
-    if (/^#/.test(value)) return value
-    if (/^[a-z][a-z0-9+.-]*:/i.test(value) || value.startsWith('//')) return value
+    if (UNSAFE_PROTOCOL_RE.test(value)) return ''
+    if (DATA_URI_RE.test(value)) return key === 'src' && DATA_IMAGE_URI_RE.test(value) ? value : ''
+    if (value.startsWith('#')) return value
+    if (ABSOLUTE_PROTOCOL_RE.test(value) || value.startsWith('//')) return value
 
-    const clean = value.replace(/^\.?\//, '')
+    const clean = value.replace(LEADING_DOT_SLASH_RE, '')
     return key === 'src'
       ? `https://raw.githubusercontent.com/${OWNER}/${repoName}/HEAD/${clean}`
       : `https://github.com/${OWNER}/${repoName}/blob/HEAD/${clean}`

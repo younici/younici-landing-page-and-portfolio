@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
 import { languageColor, makeUrlTransform, useReadme } from '../hooks/useGitHub.js'
 import { useI18n } from '../i18n/index.jsx'
+import { useLiquidGlass } from '../hooks/useLiquidGlass.js'
 import { setSheen, useScrollLock } from '../hooks/useUi.js'
 import {
   BookIcon,
@@ -20,6 +21,7 @@ import '../styles/modal.css'
 import '../styles/markdown.css'
 
 const EXIT_MS = 240
+const PANEL_OPTIONS = { type: 'panel' }
 const FOCUSABLE =
   'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
@@ -27,6 +29,8 @@ const markdownComponents = {
   a: ({ node, ...props }) => <a {...props} target="_blank" rel="noreferrer noopener" />,
   img: ({ node, alt, ...props }) => <img {...props} alt={alt || ''} loading="lazy" />,
   input: ({ node, ...props }) => <input {...props} disabled readOnly />,
+  code: ({ node, ...props }) => <code {...props} translate="no" />,
+  pre: ({ node, ...props }) => <pre {...props} translate="no" />,
 }
 
 export default function ProjectModal({ repo, onClose }) {
@@ -38,14 +42,27 @@ export default function ProjectModal({ repo, onClose }) {
   const closeRef = useRef(null)
   const restoreRef = useRef(null)
   const timerRef = useRef(null)
+  const onCloseRef = useRef(onClose)
+  const closingRef = useRef(false)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   useScrollLock(true)
+  useLiquidGlass(sheetRef, PANEL_OPTIONS)
 
   const requestClose = useCallback(() => {
+    if (closingRef.current) return
+    closingRef.current = true
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      onCloseRef.current()
+      return
+    }
     setClosing(true)
     clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(onClose, EXIT_MS)
-  }, [onClose])
+    timerRef.current = setTimeout(() => onCloseRef.current(), EXIT_MS)
+  }, [])
 
   useEffect(() => {
     restoreRef.current = document.activeElement
@@ -64,7 +81,10 @@ export default function ProjectModal({ repo, onClose }) {
       if (!nodes?.length) return
       const first = nodes[0]
       const last = nodes[nodes.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
+      if (!sheetRef.current.contains(document.activeElement)) {
+        event.preventDefault()
+        first.focus()
+      } else if (event.shiftKey && document.activeElement === first) {
         event.preventDefault()
         last.focus()
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -82,7 +102,7 @@ export default function ProjectModal({ repo, onClose }) {
     }
   }, [requestClose])
 
-  const urlTransform = makeUrlTransform(repo.name)
+  const urlTransform = useMemo(() => makeUrlTransform(repo.name), [repo.name])
 
   return createPortal(
     <div className="modal">
@@ -115,14 +135,14 @@ export default function ProjectModal({ repo, onClose }) {
 
         <header className="modal__head">
           <div className="modal__head-main">
-            <p className="modal__repo">
+            <p className="modal__repo" translate="no">
               <span className="modal__repo-icon">
                 <GitHubIcon />
               </span>
               {repo.fullName}
             </p>
 
-            <h2 className="modal__title" id="modal-title">
+            <h2 className="modal__title" id="modal-title" translate="no">
               {repo.displayName}
             </h2>
 
@@ -130,7 +150,7 @@ export default function ProjectModal({ repo, onClose }) {
 
             <div className="modal__meta">
               {repo.language ? (
-                <span className="modal__meta-item">
+                <span className="modal__meta-item" translate="no">
                   <i
                     className="modal__dot"
                     style={{ background: languageColor(repo.language) }}
@@ -192,17 +212,20 @@ export default function ProjectModal({ repo, onClose }) {
                 target="_blank"
                 rel="noreferrer noopener"
                 onPointerMove={setSheen}
+                translate="no"
               >
                 <span className="chip__icon">
                   <GlobeIcon />
                 </span>
-                {repo.homepage.replace(/^https?:\/\//, '')}
+                <span className="modal__homepage-text">
+                  {repo.homepage.replace(/^https?:\/\//, '')}
+                </span>
               </a>
             ) : null}
           </div>
         </header>
 
-        <div className="modal__body">
+        <div className="modal__body" tabIndex={0} aria-label={t.modal.readme}>
           <p className="modal__readme-label">
             <span className="modal__readme-icon">
               <BookIcon />

@@ -1,7 +1,6 @@
 /* ============================================================== landing */
 
 .landing {
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: clamp(1.25rem, 2.6vw, 1.9rem);
@@ -9,10 +8,25 @@
   animation: surface-in 720ms var(--ease-glide) backwards;
 }
 
+.landing > *:not(.landing__orb-wrap):not(.landing__orb):not(lg-layer) {
+  position: relative;
+  z-index: 1;
+}
+
+/* clip only the ambient orb so the outer 1px .lg-light hairline stays unclipped */
+.landing__orb-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+}
+
 /* slow accent light drifting inside the panel */
 .landing__orb {
   position: absolute;
-  z-index: -1;
+  z-index: 0;
   top: -14%;
   right: -6%;
   width: min(27rem, 48%);
@@ -21,10 +35,10 @@
   pointer-events: none;
   background: radial-gradient(
     circle,
-    color-mix(in oklab, var(--accent) 34%, transparent),
-    transparent 66%
+    color-mix(in oklab, var(--accent) 28%, transparent) 0%,
+    color-mix(in oklab, var(--accent) 10%, transparent) 38%,
+    transparent 72%
   );
-  filter: blur(26px);
   opacity: 0.8;
   animation: orb-drift 22s ease-in-out infinite;
 }
@@ -96,15 +110,14 @@
 }
 
 .landing__name {
-  font-size: clamp(1.95rem, 6.2vw, 3.35rem);
+  font-size: clamp(1.65rem, 6.2vw, 3.35rem);
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.03;
-  background: linear-gradient(172deg, #ffffff 10%, rgba(223, 238, 255, 0.74));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 8px 26px rgba(2, 6, 16, 0.55));
+  color: var(--text);
+  text-shadow: 0 8px 26px rgba(2, 6, 16, 0.55);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .landing__role {
@@ -190,6 +203,7 @@
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.1;
+  font-variant-numeric: tabular-nums;
   color: var(--text);
 }
 
@@ -222,8 +236,8 @@
 }
 
 .landing__email {
-  flex: 1 1 auto;
-  min-width: min(100%, 16rem);
+  flex: 1 1 12rem;
+  min-width: 0;
   padding: 0.7rem 1rem;
 }
 
@@ -302,7 +316,7 @@
 
 .landing__social-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
   gap: 0.65rem;
 }
 

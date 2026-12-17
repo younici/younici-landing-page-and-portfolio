@@ -1,7 +1,12 @@
+import { useRef } from 'react'
+
 import { languageColor } from '../hooks/useGitHub.js'
 import { useI18n } from '../i18n/index.jsx'
+import { useLiquidGlass } from '../hooks/useLiquidGlass.js'
 import { setSheen } from '../hooks/useUi.js'
 import { ClockIcon, ExternalIcon, StarIcon } from './Icons.jsx'
+
+const PANEL_OPTIONS = { type: 'panel' }
 
 let modalPrefetched = false
 function prefetchModal() {
@@ -18,16 +23,23 @@ function prefetchModal() {
  */
 export default function ProjectCard({ repo, index, onOpen }) {
   const { t, formatDate, formatNumber } = useI18n()
+  const cardRef = useRef(null)
+
+  useLiquidGlass(cardRef, PANEL_OPTIONS)
 
   return (
     <article
+      ref={cardRef}
       className="project vfade surface glass r-lg interactive"
       style={{ '--i': index }}
       onPointerMove={setSheen}
       onPointerEnter={prefetchModal}
+      onFocus={prefetchModal}
     >
       <div className="project__head">
-        <h3 className="project__title">{repo.displayName}</h3>
+        <h3 className="project__title" translate="no">
+          {repo.displayName}
+        </h3>
         <span className="project__arrow" aria-hidden="true">
           <ExternalIcon />
         </span>
@@ -42,7 +54,7 @@ export default function ProjectCard({ repo, index, onOpen }) {
       {repo.topics.length > 0 ? (
         <div className="project__topics">
           {repo.topics.slice(0, 3).map((topic) => (
-            <span className="tag" key={topic}>
+            <span className="tag" key={topic} translate="no">
               {topic}
             </span>
           ))}
@@ -51,7 +63,7 @@ export default function ProjectCard({ repo, index, onOpen }) {
 
       <div className="project__meta">
         {repo.language ? (
-          <span className="project__lang">
+          <span className="project__lang" translate="no">
             <i style={{ background: languageColor(repo.language) }} aria-hidden="true" />
             {repo.language}
           </span>
@@ -74,6 +86,7 @@ export default function ProjectCard({ repo, index, onOpen }) {
         type="button"
         className="project__hit"
         onClick={() => onOpen(repo)}
+        aria-haspopup="dialog"
         aria-label={`${repo.displayName} — ${t.portfolio.openCard}`}
       />
     </article>

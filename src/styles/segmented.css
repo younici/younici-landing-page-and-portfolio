@@ -7,6 +7,27 @@
 .seg {
   --pad: 6px;
   --h: 3.5rem;
+  --glass-tone: dark;
+  --glass-tint: rgba(7, 12, 24, 0.60);
+  --glass-solid: #0b111d;
+  --glass-accent: #ffffff;
+  --glass-pill: color-mix(in oklab, var(--accent) 28%, rgba(7, 12, 24, 0.25));
+  --glass-bezel: 16;
+  --glass-depth: 20;
+  --glass-gap: 8;
+  --glass-blur: 8;
+  --glass-saturate: 1.55;
+  --glass-shine: 0.34;
+  --glass-back: 0.7;
+  --glass-side: 0.15;
+  --glass-shade: 0.45;
+  --glass-drop-kind: water;
+  --glass-drop-zoom: 1.1;
+  --glass-drop-rainbow: 1.0;
+  --glass-drop-rush: 2.2;
+  --glass-drop-stretch: 1;
+  --glass-drop-shine: 0.38;
+  --glass-drop-shade: 0.35;
   position: relative;
   display: grid;
   grid-auto-flow: column;
@@ -121,4 +142,34 @@
 
 .seg.is-dragging .seg__grip {
   opacity: 0;
+}
+
+/* When @millkivey/liquid-glass owns the segmented control (.lg-tabs), clear CSS
+   backdrop/background and drive item contrast from active attributes rather than --p. */
+.seg.lg-tabs {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.seg.lg-tabs .seg__thumb {
+  display: none;
+}
+
+.seg.lg-tabs .seg__item {
+  opacity: 1;
+  color: rgba(232, 242, 255, 0.80);
+  transition: color var(--dur-fast) var(--ease-glide), text-shadow var(--dur) var(--ease-glide);
+}
+
+.seg.lg-tabs .seg__item:hover {
+  opacity: 1;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.seg.lg-tabs .seg__item[data-active='true'],
+.seg.lg-tabs .seg__item[data-lg-on] {
+  opacity: 1;
+  color: #ffffff;
+  text-shadow: 0 0 18px color-mix(in oklab, var(--accent) 55%, transparent);
 }
