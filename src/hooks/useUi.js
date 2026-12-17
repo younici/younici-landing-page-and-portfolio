@@ -1,11 +1,25 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
+const sheenPending = new WeakMap()
+
 /** Moves the specular highlight of a .interactive surface with the pointer. */
 export function setSheen(event) {
+  if (event.pointerType === 'touch') return
   const el = event.currentTarget
-  const rect = el.getBoundingClientRect()
-  el.style.setProperty('--mx', `${event.clientX - rect.left}px`)
-  el.style.setProperty('--my', `${event.clientY - rect.top}px`)
+  const state = sheenPending.get(el)
+  if (state) {
+    state.x = event.clientX
+    state.y = event.clientY
+    return
+  }
+  const next = { x: event.clientX, y: event.clientY }
+  sheenPending.set(el, next)
+  requestAnimationFrame(() => {
+    sheenPending.delete(el)
+    const rect = el.getBoundingClientRect()
+    el.style.setProperty('--mx', `${next.x - rect.left}px`)
+    el.style.setProperty('--my', `${next.y - rect.top}px`)
+  })
 }
 
 /** Live element height (used to let the view stack resize itself). */

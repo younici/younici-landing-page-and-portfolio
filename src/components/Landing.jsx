@@ -1,6 +1,4 @@
-import { useMemo } from 'react'
-
-import { getAge, profile } from '../config/profile.js'
+import { profile } from '../config/profile.js'
 import { useI18n } from '../i18n/index.jsx'
 import { setSheen, useFlag } from '../hooks/useUi.js'
 import { ArrowDownIcon, CheckIcon, CopyIcon, Icon, MailIcon } from './Icons.jsx'
@@ -13,12 +11,26 @@ const PLATFORM_NAMES = {
   telegram: 'Telegram',
 }
 
+function sizedAvatarUrl(url) {
+  if (!url) return null
+  try {
+    const parsed = new URL(url)
+    if (parsed.hostname.endsWith('githubusercontent.com') && !parsed.searchParams.has('s')) {
+      parsed.searchParams.set('s', '240')
+      return parsed.toString()
+    }
+  } catch {
+    /* keep original URL */
+  }
+  return url
+}
+
 export default function Landing({ github, onViewChange }) {
-  const { t, plural, formatMonthYear, formatNumber } = useI18n()
+  const { t, formatMonthYear, formatNumber } = useI18n()
   const [copied, flagCopied] = useFlag()
 
-  // const age = useMemo(() => getAge(profile.birthDate), [])
   const user = github.user
+  const avatarSrc = sizedAvatarUrl(user?.avatarUrl)
   const repoCount = github.repos.length || user?.publicRepos || 0
   const joined = user?.createdAt ? new Date(user.createdAt) : null
 
@@ -47,8 +59,8 @@ export default function Landing({ github, onViewChange }) {
 
       <div className="landing__top">
         <div className="landing__avatar surface gloss r-pill">
-          {user?.avatarUrl ? (
-            <img src={user.avatarUrl} alt="" width="120" height="120" />
+          {avatarSrc ? (
+            <img src={avatarSrc} alt="" width="120" height="120" decoding="async" />
           ) : (
             <span className="landing__initials">{initials}</span>
           )}

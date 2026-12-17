@@ -1,16 +1,42 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import Background from './components/Background.jsx'
 import Header from './components/Header.jsx'
 import Footer from './components/Footer.jsx'
 import Landing from './components/Landing.jsx'
 import Portfolio from './components/Portfolio.jsx'
-import ProjectModal from './components/ProjectModal.jsx'
+import { profile } from './config/profile.js'
 import { useGitHub } from './hooks/useGitHub.js'
+import { useWorkSites } from './hooks/useWorkSites.js'
 import { useMeasuredHeight } from './hooks/useUi.js'
+
+const normalizeSiteUrl = (url) => String(url || '').replace(/\/+$/, '').toLowerCase()
+
+const ProjectModal = lazy(() => import('./components/ProjectModal.jsx'))
 
 export default function App() {
   const github = useGitHub()
+  const rawWorkSites = useWorkSites()
+  const workSites = useMemo(() => {
+    const extras = profile.workSites ?? []
+    if (extras.length === 0 || rawWorkSites.status === 'loading') return rawWorkSites
+
+    const baseSites = rawWorkSites.status === 'ready' ? rawWorkSites.sites : []
+    const seenSlugs = new Set(baseSites.map((s) => s.slug))
+    const seenUrls = new Set(baseSites.map((s) => normalizeSiteUrl(s.url)))
+    const merged = [...baseSites]
+
+    for (const site of extras) {
+      if (seenSlugs.has(site.slug) || seenUrls.has(normalizeSiteUrl(site.url))) continue
+      merged.push(site)
+    }
+
+    return {
+      ...rawWorkSites,
+      status: 'ready',
+      sites: merged,
+    }
+  }, [rawWorkSites])
   const [view, setView] = useState('landing')
   const [activeRepo, setActiveRepo] = useState(null)
   // the grid gets its staggered reveal once, and only on a tap (a drag already
@@ -80,7 +106,6 @@ export default function App() {
         <main className="app__main">
           <div className="stack" style={height ? { height: `${height}px` } : undefined}>
             <div
-              ref={landingRef}
               id="view-landing"
               className="stack__layer stack__layer--landing"
               role="tabpanel"
@@ -88,11 +113,12 @@ export default function App() {
               data-active={view === 'landing'}
               inert={view !== 'landing'}
             >
-              <Landing github={github} onViewChange={changeView} />
+              <div ref={landingRef} className="stack__measure">
+                <Landing github={github} onViewChange={changeView} />
+              </div>
             </div>
 
             <div
-              ref={portfolioRef}
               id="view-portfolio"
               className="stack__layer stack__layer--portfolio"
               role="tabpanel"
@@ -101,7 +127,14 @@ export default function App() {
               data-stagger={stagger}
               inert={view !== 'portfolio'}
             >
-              <Portfolio github={github} onOpen={setActiveRepo} />
+              <div ref={portfolioRef} className="stack__measure">
+                <Portfolio
+                  github={github}
+                  workSites={workSites}
+                  view={view}
+                  onOpen={setActiveRepo}
+                />
+              </div>
             </div>
           </div>
         </main>
@@ -110,7 +143,9 @@ export default function App() {
       </div>
 
       {activeRepo ? (
-        <ProjectModal repo={activeRepo} onClose={() => setActiveRepo(null)} />
+        <Suspense fallback={null}>
+          <ProjectModal repo={activeRepo} onClose={() => setActiveRepo(null)} />
+        </Suspense>
       ) : null}
     </>
   )

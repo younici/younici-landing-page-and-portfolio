@@ -158,9 +158,11 @@ img {
 .bg__photo {
   position: absolute;
   inset: -6% -2%;
-  background-position: center 30%;
-  background-size: cover;
-  background-repeat: no-repeat;
+  width: 104%;
+  height: 112%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center 30%;
   transform: translate3d(0, calc(var(--sy, 0) * -0.05px), 0) scale(1.03);
   opacity: 0;
   transition: opacity 1200ms var(--ease-glide);
@@ -273,6 +275,8 @@ img {
 
 .stack__layer[data-active='false'] {
   pointer-events: none;
+  max-height: 100%;
+  overflow: hidden;
 }
 
 /* =============================================================== headings */

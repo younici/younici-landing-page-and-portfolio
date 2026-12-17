@@ -39,6 +39,12 @@
   }
 }
 
+/* Pause infinite ambient animations while landing is hidden behind portfolio */
+.stack__layer--landing[data-active='false'] .landing__orb,
+.stack__layer--landing[data-active='false'] .landing__role-dot {
+  animation-play-state: paused;
+}
+
 /* --- identity ---------------------------------------------------------- */
 
 .landing__top {

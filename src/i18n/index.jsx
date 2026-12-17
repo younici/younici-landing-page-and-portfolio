@@ -55,27 +55,65 @@ export function I18nProvider({ children }) {
   const value = useMemo(() => {
     const locale = meta.locale
 
+    let pluralRules = null
+    try {
+      pluralRules = new Intl.PluralRules(locale)
+    } catch {
+      /* fallback below */
+    }
+
+    let numberFormat = null
+    try {
+      numberFormat = new Intl.NumberFormat(locale)
+    } catch {
+      /* fallback below */
+    }
+
+    let defaultDateFormat = null
+    try {
+      defaultDateFormat = new Intl.DateTimeFormat(locale, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })
+    } catch {
+      /* fallback below */
+    }
+
+    let monthYearFormat = null
+    try {
+      monthYearFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' })
+    } catch {
+      /* fallback below */
+    }
+
     /** Picks the right plural form: [one, few, many] (many doubles as "other"). */
     const plural = (count, forms) => {
       if (!Array.isArray(forms)) return forms
-      let category = 'other'
-      try {
-        category = new Intl.PluralRules(locale).select(count)
-      } catch {
-        category = count === 1 ? 'one' : 'other'
-      }
+      const category = pluralRules ? pluralRules.select(count) : count === 1 ? 'one' : 'other'
       const index = { one: 0, few: 1, many: 2, two: 1, other: 2, zero: 2 }[category] ?? 2
       return forms[index] ?? forms[forms.length - 1]
     }
 
-    const formatDate = (input, options = { day: 'numeric', month: 'short', year: 'numeric' }) => {
+    const formatDate = (input, options) => {
       const date = input instanceof Date ? input : new Date(input)
       if (Number.isNaN(date.getTime())) return ''
       try {
-        return new Intl.DateTimeFormat(locale, options).format(date)
+        if (!options && defaultDateFormat) return defaultDateFormat.format(date)
+        return new Intl.DateTimeFormat(
+          locale,
+          options ?? { day: 'numeric', month: 'short', year: 'numeric' },
+        ).format(date)
       } catch {
         return date.toISOString().slice(0, 10)
       }
+    }
+
+    const formatMonthYear = (input) => {
+      const date = input instanceof Date ? input : new Date(input)
+      if (Number.isNaN(date.getTime())) return ''
+      if (monthYearFormat) return monthYearFormat.format(date)
+      return formatDate(date, { month: 'long', year: 'numeric' })
     }
 
     return {
@@ -88,14 +126,8 @@ export function I18nProvider({ children }) {
       /** "17 years" / "17 лет" / "17 років" */
       countLabel: (count, forms) => `${count} ${plural(count, forms)}`,
       formatDate,
-      formatMonthYear: (input) => formatDate(input, { month: 'long', year: 'numeric' }),
-      formatNumber: (n) => {
-        try {
-          return new Intl.NumberFormat(locale).format(n)
-        } catch {
-          return String(n)
-        }
-      },
+      formatMonthYear,
+      formatNumber: (n) => (numberFormat ? numberFormat.format(n) : String(n)),
     }
   }, [lang, meta, setLang])
 

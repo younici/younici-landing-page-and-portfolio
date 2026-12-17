@@ -3,6 +3,15 @@ import { useI18n } from '../i18n/index.jsx'
 import { setSheen } from '../hooks/useUi.js'
 import { ClockIcon, ExternalIcon, StarIcon } from './Icons.jsx'
 
+let modalPrefetched = false
+function prefetchModal() {
+  if (modalPrefetched) return
+  modalPrefetched = true
+  import('./ProjectModal.jsx').catch(() => {
+    modalPrefetched = false
+  })
+}
+
 /**
  * Card is a real <article> (so the title stays a heading) with one stretched
  * button on top of it as the hit area.
@@ -15,6 +24,7 @@ export default function ProjectCard({ repo, index, onOpen }) {
       className="project vfade surface glass r-lg interactive"
       style={{ '--i': index }}
       onPointerMove={setSheen}
+      onPointerEnter={prefetchModal}
     >
       <div className="project__head">
         <h3 className="project__title">{repo.displayName}</h3>

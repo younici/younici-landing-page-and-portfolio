@@ -21,6 +21,12 @@ export const profile = {
   pinnedRepos: [],
   // repos that should never show up in the grid
   hiddenRepos: [],
+  // include public forked repositories (e.g. maintained forks like uniplayer)
+  includeForks: true,
+  // external or static sites shown alongside /api/work entries
+  workSites: [
+    { slug: 'likhtarychok', title: 'Likhtarychok', url: 'https://likhtarychok.org' },
+  ],
 }
 
 export function getAge(isoBirthDate, now = new Date()) {

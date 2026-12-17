@@ -4,7 +4,7 @@ import { profile } from '../config/profile.js'
 
 const OWNER = profile.github
 const API = 'https://api.github.com'
-const CACHE_PREFIX = 'younici.gh.'
+const CACHE_PREFIX = 'younici.gh.v2.'
 const CACHE_TTL = 30 * 60 * 1000 // 30 min — keeps the 60 req/h anonymous limit happy
 
 /* ------------------------------------------------------------------ cache */
@@ -97,16 +97,17 @@ function shapeRepo(repo) {
   }
 }
 
-function prepareRepos(list) {
-  const hidden = new Set(profile.hiddenRepos.map((n) => n.toLowerCase()))
-  const pinned = profile.pinnedRepos.map((n) => n.toLowerCase())
+export function prepareRepos(list, cfg = profile) {
+  const hidden = new Set((cfg.hiddenRepos ?? []).map((n) => n.toLowerCase()))
+  const pinned = (cfg.pinnedRepos ?? []).map((n) => n.toLowerCase())
+  const includeForks = Boolean(cfg.includeForks)
   const rank = (name) => {
     const i = pinned.indexOf(name.toLowerCase())
     return i === -1 ? Number.MAX_SAFE_INTEGER : i
   }
 
   return list
-    .filter((repo) => !repo.fork && !repo.private && !hidden.has(repo.name.toLowerCase()))
+    .filter((repo) => (includeForks || !repo.fork) && !repo.private && !hidden.has(repo.name.toLowerCase()))
     .map(shapeRepo)
     .sort((a, b) => {
       const byPin = rank(a.name) - rank(b.name)

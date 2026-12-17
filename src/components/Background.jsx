@@ -1,40 +1,49 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
-import bgUrl from '../../images/first_bg.jpeg'
+import bgUrl from '../../images/first_bg.webp'
+import bgSmUrl from '../../images/first_bg-sm.webp'
 
 /**
  * Fixed photo + gradient scrim + accent glows that follow the active view,
- * a soft light that trails the cursor and a film-grain layer. Everything is
- * driven by CSS custom properties written on <html>, so no React re-renders
- * happen while scrolling or moving the mouse.
+ * a soft light that trails the cursor and a film-grain layer. Scroll parallax
+ * and cursor coordinates are written directly onto their leaf elements so
+ * moving the mouse or scrolling never invalidates styles on the whole DOM.
  */
 export default function Background() {
   const [loaded, setLoaded] = useState(false)
   const [pointing, setPointing] = useState(false)
   const pointingRef = useRef(false)
+  const photoRef = useRef(null)
+  const cursorRef = useRef(null)
+
+  const markLoaded = useCallback(() => setLoaded(true), [])
 
   useEffect(() => {
-    const image = new Image()
-    const done = () => setLoaded(true)
-    image.onload = done
-    image.onerror = done
-    image.src = bgUrl
-    if (image.complete) done()
+    if (photoRef.current?.complete) setLoaded(true)
   }, [])
 
   useEffect(() => {
-    const root = document.documentElement
     let frame = 0
     let scrollY = window.scrollY
+    let scrollDirty = false
     let x = null
     let y = null
+    let pointerDirty = false
+
+    const canHover =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(hover: hover) and (pointer: fine)').matches
 
     const apply = () => {
       frame = 0
-      root.style.setProperty('--sy', String(scrollY))
-      if (x !== null) {
-        root.style.setProperty('--px', `${x}px`)
-        root.style.setProperty('--py', `${y}px`)
+      if (scrollDirty && photoRef.current) {
+        scrollDirty = false
+        photoRef.current.style.setProperty('--sy', String(scrollY))
+      }
+      if (pointerDirty && cursorRef.current && x !== null) {
+        pointerDirty = false
+        cursorRef.current.style.setProperty('--px', `${x}px`)
+        cursorRef.current.style.setProperty('--py', `${y}px`)
       }
     }
     const schedule = () => {
@@ -43,12 +52,14 @@ export default function Background() {
 
     const onScroll = () => {
       scrollY = window.scrollY
+      scrollDirty = true
       schedule()
     }
     const onMove = (event) => {
       if (event.pointerType === 'touch') return
       x = event.clientX
       y = event.clientY
+      pointerDirty = true
       if (!pointingRef.current) {
         pointingRef.current = true
         setPointing(true)
@@ -61,14 +72,18 @@ export default function Background() {
     }
 
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('pointermove', onMove, { passive: true })
-    document.addEventListener('pointerleave', onLeave)
+    if (canHover) {
+      window.addEventListener('pointermove', onMove, { passive: true })
+      document.addEventListener('pointerleave', onLeave)
+    }
 
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('pointermove', onMove)
-      document.removeEventListener('pointerleave', onLeave)
+      if (canHover) {
+        window.removeEventListener('pointermove', onMove)
+        document.removeEventListener('pointerleave', onLeave)
+      }
     }
   }, [])
 
@@ -77,11 +92,24 @@ export default function Background() {
       className={`bg${loaded ? ' is-loaded' : ''}${pointing ? ' is-pointing' : ''}`}
       aria-hidden="true"
     >
-      <div className="bg__photo" style={{ backgroundImage: `url(${bgUrl})` }} />
+      <img
+        ref={photoRef}
+        className="bg__photo"
+        src={bgUrl}
+        srcSet={`${bgSmUrl} 960w, ${bgUrl} 1920w`}
+        sizes="100vw"
+        alt=""
+        width="1920"
+        height="1440"
+        decoding="async"
+        fetchPriority="high"
+        onLoad={markLoaded}
+        onError={markLoaded}
+      />
       <div className="bg__glow bg__glow--cool" />
       <div className="bg__glow bg__glow--warm" />
       <div className="bg__scrim" />
-      <div className="bg__cursor" />
+      <div ref={cursorRef} className="bg__cursor" />
       <div className="bg__grain" />
     </div>
   )

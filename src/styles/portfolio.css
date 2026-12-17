@@ -35,9 +35,80 @@
 }
 
 .portfolio__grid {
+  --grid-gap: clamp(0.7rem, 1.6vw, 1rem);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr));
-  gap: clamp(0.7rem, 1.6vw, 1rem);
+  gap: var(--grid-gap);
+}
+
+/* --- sub-tabs (websites / GitHub) --------------------------------------- */
+
+/* plain layout wrapper: it must never get opacity/filter/transform, the
+   slider below is the glass surface and fades itself via .vfade */
+.portfolio__switch {
+  display: flex;
+  justify-content: center;
+  margin-bottom: clamp(-0.35rem, -0.6vw, 0rem);
+}
+
+.seg--sub {
+  --h: clamp(2.75rem, 7vw, 3rem);
+  --pad: 5px;
+  width: min(21rem, 100%);
+}
+
+.seg--sub .seg__item {
+  font-size: clamp(0.86rem, 2.3vw, 0.93rem);
+}
+
+.seg-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  max-width: 100%;
+}
+
+.seg-tab svg {
+  flex: none;
+  font-size: 1.05em;
+  opacity: 0.88;
+}
+
+.portfolio__panel {
+  display: flex;
+  flex-direction: column;
+}
+
+/* After a tap on the sub-slider the fresh panel rises in. Animated on each
+   surface itself (never on a wrapper), so backdrop-filter keeps sampling. */
+.portfolio[data-motion='switch'] .portfolio__head,
+.portfolio[data-motion='switch'] .project,
+.portfolio[data-motion='switch'] .site,
+.portfolio[data-motion='switch'] .notice {
+  animation: panel-in 560ms var(--ease-glide) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+}
+
+/* Websites: at most three columns, and empty tracks collapse (auto-fit),
+   so two cards share the row evenly and six form a tidy 3 × 2. */
+.portfolio__grid--sites {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(15rem, (100% - 2 * var(--grid-gap)) / 3)), 1fr)
+  );
+}
+
+/* a lone card shouldn't stretch into a banner */
+.portfolio__grid--sites:has(> .site:only-child) {
+  grid-template-columns: minmax(0, min(100%, 26rem));
 }
 
 /* --- card -------------------------------------------------------------- */
@@ -59,6 +130,7 @@
    time. It only animates `transform`, while opacity stays with .vfade, so the
    reveal can never fight the cross-fade (or show the grid over the landing). */
 .stack__layer[data-stagger='true'] .project,
+.stack__layer[data-stagger='true'] .site,
 .stack__layer[data-stagger='true'] .notice {
   animation: card-rise 640ms var(--ease-glide) backwards;
   animation-delay: calc(var(--i, 0) * 50ms);
@@ -248,4 +320,169 @@
 .notice__text {
   font-size: 0.88rem;
   color: var(--text-2);
+}
+
+/* --- website card: title + visit, nothing else ------------------------- */
+
+.site {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.5rem;
+  min-height: 10.5rem;
+  padding: clamp(1.1rem, 2.2vw, 1.4rem);
+  text-align: left;
+  transition:
+    transform var(--dur) var(--ease-spring),
+    box-shadow var(--dur) var(--ease-glide);
+}
+
+.site__title {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: clamp(1.18rem, 2.1vw, 1.34rem);
+  font-weight: 650;
+  letter-spacing: -0.022em;
+  line-height: 1.22;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* the link stays static so its ::after can cover the whole card */
+.site__visit {
+  border-radius: var(--r-pill);
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.site__visit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: var(--r-lg);
+}
+
+.site__visit:focus-visible {
+  outline: none;
+}
+
+/* the visible button: nested material (gloss), the card is the glass */
+.site__pill {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.6rem 0.7rem 0.6rem 1.1rem;
+  border-radius: var(--r-pill);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  color: var(--text);
+  background:
+    linear-gradient(
+      176deg,
+      rgba(255, 255, 255, 0.16),
+      rgba(255, 255, 255, 0.055) 40%,
+      rgba(255, 255, 255, 0.03) 68%,
+      rgba(255, 255, 255, 0.09)
+    ),
+    rgba(255, 255, 255, 0.035);
+  box-shadow:
+    0 10px 26px -18px rgba(2, 6, 16, 0.85),
+    inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0.5px -0.5px rgba(255, 255, 255, 0.18),
+    inset 0 0 18px -10px rgba(255, 255, 255, 0.24),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+  transition:
+    background var(--dur) var(--ease-glide),
+    box-shadow var(--dur) var(--ease-glide),
+    color var(--dur) var(--ease-glide);
+}
+
+.site__pill-icon {
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 50%;
+  font-size: 0.85rem;
+  color: var(--accent-soft);
+  background: rgba(255, 255, 255, 0.07);
+  transition:
+    color var(--dur) var(--ease-glide),
+    background var(--dur) var(--ease-glide),
+    transform var(--dur) var(--ease-spring);
+}
+
+.site:has(.site__visit:hover) {
+  transform: translate3d(0, -4px, 0);
+  box-shadow:
+    0 34px 80px -26px rgba(2, 6, 16, 0.9),
+    0 10px 26px -14px rgba(2, 6, 16, 0.65),
+    0 0 46px -26px color-mix(in oklab, var(--accent) 90%, transparent),
+    inset 0 1px 0.5px -0.5px rgba(255, 255, 255, 0.7),
+    inset 0 -1px 0.5px -0.5px rgba(255, 255, 255, 0.26),
+    inset 0 0 30px -12px rgba(255, 255, 255, 0.34);
+}
+
+.site:has(.site__visit:hover) .site__pill,
+.site__visit:focus-visible .site__pill {
+  color: #fff;
+  background:
+    linear-gradient(
+      175deg,
+      rgba(255, 255, 255, 0.26),
+      rgba(255, 255, 255, 0.1) 42%,
+      rgba(255, 255, 255, 0.06) 70%,
+      rgba(255, 255, 255, 0.15)
+    ),
+    color-mix(in oklab, var(--accent) 42%, rgba(9, 15, 27, 0.42));
+  box-shadow:
+    0 12px 26px -14px rgba(2, 6, 16, 0.75),
+    0 0 26px -8px color-mix(in oklab, var(--accent) 60%, transparent),
+    inset 0 1.2px 0.6px -0.4px rgba(255, 255, 255, 0.85),
+    inset 0 -1.4px 0.8px -0.6px rgba(255, 255, 255, 0.3),
+    inset 0 0 22px -8px rgba(255, 255, 255, 0.45);
+}
+
+.site:has(.site__visit:hover) .site__pill-icon,
+.site__visit:focus-visible .site__pill-icon {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+  transform: translate3d(2px, -2px, 0);
+}
+
+.site:has(.site__visit:active) {
+  transform: translate3d(0, -1px, 0) scale(0.992);
+}
+
+.site:has(.site__visit:focus-visible) {
+  outline: 2px solid color-mix(in oklab, var(--accent) 70%, white);
+  outline-offset: 3px;
+}
+
+.site--skeleton {
+  pointer-events: none;
+}
+
+.site__skeleton-title {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.site__skeleton-pill {
+  width: 6.6rem;
+  height: 2.55rem;
+  border-radius: var(--r-pill);
 }
