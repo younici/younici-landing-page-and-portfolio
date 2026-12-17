@@ -224,10 +224,13 @@ describe('discoverWorkSites & createServer', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
-  it('includes default extra sites such as likhtarychok.org and resolves their title', async () => {
+  it('includes default extra sites such as likhtarychok.org and uniplayer.org and resolves their title', async () => {
     const fetchMock = vi.fn(async (url) => {
       if (url === 'https://likhtarychok.org') {
         return new Response('<title>Ліхтарик — Сайт</title>', { status: 200 })
+      }
+      if (url === 'https://uniplayer.org') {
+        return new Response('<title>UniPlayer — SoundCloud Client</title>', { status: 200 })
       }
       return new Response('', { status: 404 })
     })
@@ -243,6 +246,11 @@ describe('discoverWorkSites & createServer', () => {
         slug: 'likhtarychok',
         title: 'Ліхтарик',
         url: 'https://likhtarychok.org',
+      },
+      {
+        slug: 'uniplayer',
+        title: 'UniPlayer',
+        url: 'https://uniplayer.org',
       },
     ])
   })

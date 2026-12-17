@@ -18,6 +18,14 @@ const DEFAULT_EXTRA_SITES = [
     rootPath: null,
     indexPath: null,
   },
+  {
+    slug: 'uniplayer',
+    url: 'https://uniplayer.org',
+    proxyPass: 'https://uniplayer.org',
+    aliasPath: null,
+    rootPath: null,
+    indexPath: null,
+  },
 ]
 
 const NAMED_ENTITIES = {

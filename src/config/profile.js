@@ -26,6 +26,7 @@ export const profile = {
   // external or static sites shown alongside /api/work entries
   workSites: [
     { slug: 'likhtarychok', title: 'Likhtarychok', url: 'https://likhtarychok.org' },
+    { slug: 'uniplayer', title: 'UniPlayer', url: 'https://uniplayer.org' },
   ],
 }
 
